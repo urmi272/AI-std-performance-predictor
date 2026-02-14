@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Student Performance Predictor</title>
+</head>
+<body>
+    <h2>Student Performance Predictor</h2>
+
+    <form method="POST">
+        <input type="text" name="studytime" placeholder="Study Hours"><br><br>
+        <input type="text" name="absences" placeholder="Absences"><br><br>
+        <input type="text" name="health" placeholder="Health (1-5)"><br><br>
+        <input type="text" name="failures" placeholder="Past Failures"><br><br>
+        <button type="submit">Predict</button>
+    </form>
+
+    {% if result %}
+        <h3>Prediction: {{ result }}</h3>
+    {% endif %}
+</body>
+</html>
