@@ -1,82 +1,149 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>AI Student Performance Predictor</title>
-    <style>
-        body {
-            font-family: Arial;
-            background: #0f172a;
-            color: white;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-        }
-
-        .card {
-            background: #020617;
-            padding: 30px;
-            border-radius: 15px;
-            width: 350px;
-            box-shadow: 0 0 30px rgba(0,255,255,0.1);
-        }
-
-        h2 {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        input {
-            width: 100%;
-            padding: 10px;
-            margin: 8px 0;
-            border-radius: 8px;
-            border: none;
-        }
-
-        button {
-            width: 100%;
-            padding: 12px;
-            background: #22c55e;
-            border: none;
-            border-radius: 8px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .result {
-            margin-top: 15px;
-            text-align: center;
-            font-size: 18px;
-            font-weight: bold;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Performance Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 
-<div class="card">
-    <h2>AI Student Performance Predictor</h2>
-
-    <form method="POST">
-        <input type="number" step="0.1" name="studytime" placeholder="Study Hours" required>
-        <input type="number" name="absences" placeholder="Absences" required>
-        <input type="number" name="health" placeholder="Health (1-5)" required>
-        <input type="number" name="failures" placeholder="Past Failures" required>
-        <input type="number" name="G1" placeholder="First Period Grade (0-20)" required>
-        <input type="number" name="G2" placeholder="Second Period Grade (0-20)" required>
-
-
-        <button type="submit">Predict Performance</button>
-    </form>
-
-    {% if result %}
-        <div class="result">
-            Predicted Score: {{ score }} / 20 <br>
-            Category: {{ result }}
-        </div>
-    {% endif %}
-
+<div class="chalk-header">
+  <div class="chalk-header-inner">
+    <span class="chalk-mark">Gradebook Analytics</span>
+    <h1>Student Performance Predictor</h1>
+    <p class="chalk-sub">Fill in a student record on the left. The report card on the right updates with a predicted final grade (G3), grounded in a real UCI student-performance dataset of 395 records.</p>
+  </div>
 </div>
 
+<main class="layout">
+
+  <!-- LEFT: the record form -->
+  <section class="ledger" aria-label="Student record form">
+
+    <div class="tabs" role="tablist">
+      {% for section in form_sections %}
+      <button type="button" class="tab {% if loop.first %}active{% endif %}" data-tab="{{ section.id }}" role="tab" aria-selected="{{ 'true' if loop.first else 'false' }}">
+        {{ section.label }}
+      </button>
+      {% endfor %}
+    </div>
+
+    <form id="predict-form" class="record-card" novalidate>
+      {% for section in form_sections %}
+      <div class="tab-panel {% if loop.first %}active{% endif %}" data-panel="{{ section.id }}">
+        <div class="field-grid">
+          {% for key in section.fields %}
+            {% if key in numeric_features %}
+              {% set spec = numeric_features[key] %}
+              <div class="field {% if key in leakage_features %}field-leakage{% endif %}" data-leakage="{{ 'true' if key in leakage_features else 'false' }}">
+                <label for="{{ key }}">
+                  {{ spec.label }}
+                  {% if key in leakage_features %}<span class="leak-flag" title="Only used by the Full model">current term</span>{% endif %}
+                </label>
+                <div class="range-row">
+                  <input type="range" id="{{ key }}" name="{{ key }}"
+                         min="{{ spec.min }}" max="{{ spec.max }}" step="1" value="{{ spec.default }}"
+                         data-linked="{{ key }}_num">
+                  <input type="number" class="mirror-input" id="{{ key }}_num"
+                         min="{{ spec.min }}" max="{{ spec.max }}" step="1" value="{{ spec.default }}"
+                         data-linked="{{ key }}">
+                </div>
+              </div>
+            {% else %}
+              {% set spec = categorical_features[key] %}
+              <div class="field">
+                <label for="{{ key }}">{{ spec.label }}</label>
+                <select id="{{ key }}" name="{{ key }}">
+                  {% for opt in spec.options %}
+                  <option value="{{ opt }}">{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="ledger-footer">
+        <div class="variant-switch">
+          <span class="variant-label" id="variant-label-full">Full record</span>
+          <button type="button" id="variant-toggle" class="toggle" role="switch" aria-checked="false" aria-label="Toggle between full record and early warning model">
+            <span class="toggle-knob"></span>
+          </button>
+          <span class="variant-label" id="variant-label-early">Early warning</span>
+        </div>
+        <button type="submit" class="grade-btn">Grade this record</button>
+      </div>
+      <input type="hidden" name="variant" id="variant-input" value="full">
+    </form>
+  </section>
+
+  <!-- RIGHT: the report card result -->
+  <aside class="report" aria-live="polite">
+    <div class="report-card" id="report-card">
+
+      <div class="report-head">
+        <span class="report-title">Report Card</span>
+        <span class="report-model" id="report-model-badge">RandomForest &middot; R&sup2; {{ metrics.full.test_metrics.r2 | round(2) }}</span>
+      </div>
+
+      <div class="report-body" id="report-empty">
+        <p class="empty-note">No grade recorded yet.<br>Fill in the record and press <strong>Grade this record</strong>.</p>
+      </div>
+
+      <div class="report-body report-result hidden" id="report-result">
+        <div class="stamp-zone">
+          <div class="stamp" id="result-stamp">
+            <span class="stamp-score" id="result-score">--</span>
+            <span class="stamp-sub">/ 20</span>
+          </div>
+          <div class="verdict" id="result-verdict">--</div>
+          <div class="range-note" id="result-range">Likely range: -- to --</div>
+        </div>
+
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 220 120" class="gauge-svg" id="gauge-svg">
+            <path d="M 15 105 A 95 95 0 0 1 205 105" class="gauge-track"/>
+            <path d="M 15 105 A 95 95 0 0 1 205 105" class="gauge-fill" id="gauge-fill"/>
+            <line x1="110" y1="105" x2="110" y2="30" class="gauge-needle" id="gauge-needle"/>
+            <circle cx="110" cy="105" r="5" class="gauge-pivot"/>
+          </svg>
+          <div class="gauge-scale">
+            <span>0</span><span>10</span><span>20</span>
+          </div>
+        </div>
+
+        <div class="margin-notes">
+          <p class="margin-title">Teacher's margin notes &mdash; what moved this grade</p>
+          <ul id="feature-list" class="feature-list"></ul>
+        </div>
+      </div>
+
+      <div class="report-body hidden" id="report-errors">
+        <p class="error-note">Some fields need attention:</p>
+        <ul id="error-list" class="error-list"></ul>
+      </div>
+    </div>
+
+    <p class="disclaimer">
+      Educational demo only &mdash; trained on 395 historical records from two Portuguese
+      secondary schools. Not a substitute for real academic assessment.
+      {% if metrics.early %}
+      The "early warning" model (no current-term grades) only reaches
+      R&sup2; = {{ metrics.early.test_metrics.r2 | round(2) }}, versus
+      R&sup2; = {{ metrics.full.test_metrics.r2 | round(2) }} once G1/G2 are known &mdash;
+      a reminder that most of the "full" model's accuracy comes from grades the
+      student already has, not from lifestyle or family factors.
+      {% endif %}
+    </p>
+  </aside>
+
+</main>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

@@ -1,0 +1,105 @@
+{
+  "feature_set": "early",
+  "model_type": "RandomForest",
+  "best_params": {
+    "n_estimators": 500,
+    "min_samples_split": 6,
+    "min_samples_leaf": 2,
+    "max_features": null,
+    "max_depth": 16
+  },
+  "cv_comparison": {
+    "Ridge": {
+      "rmse_mean": 4.58394020009718,
+      "rmse_std": 0.3247826580059831
+    },
+    "RandomForest": {
+      "rmse_mean": 3.962810856996213,
+      "rmse_std": 0.31393423662752684
+    },
+    "GradientBoosting": {
+      "rmse_mean": 4.043293919654197,
+      "rmse_std": 0.20524089298160805
+    }
+  },
+  "test_metrics": {
+    "rmse": 3.7987373679620076,
+    "mae": 3.0348926594155627,
+    "r2": 0.29625104482327
+  },
+  "feature_importance": [
+    {
+      "feature": "failures",
+      "importance": 0.258
+    },
+    {
+      "feature": "absences",
+      "importance": 0.18
+    },
+    {
+      "feature": "goout",
+      "importance": 0.0538
+    },
+    {
+      "feature": "sex",
+      "importance": 0.0401
+    },
+    {
+      "feature": "schoolsup",
+      "importance": 0.0279
+    },
+    {
+      "feature": "age",
+      "importance": 0.0245
+    },
+    {
+      "feature": "Medu",
+      "importance": 0.0241
+    },
+    {
+      "feature": "guardian",
+      "importance": 0.0212
+    },
+    {
+      "feature": "reason",
+      "importance": 0.0165
+    },
+    {
+      "feature": "studytime",
+      "importance": 0.0134
+    }
+  ],
+  "features": [
+    "school",
+    "sex",
+    "age",
+    "address",
+    "famsize",
+    "Pstatus",
+    "Medu",
+    "Fedu",
+    "Mjob",
+    "Fjob",
+    "reason",
+    "guardian",
+    "traveltime",
+    "studytime",
+    "failures",
+    "schoolsup",
+    "famsup",
+    "paid",
+    "activities",
+    "nursery",
+    "higher",
+    "internet",
+    "romantic",
+    "famrel",
+    "freetime",
+    "goout",
+    "Dalc",
+    "Walc",
+    "health",
+    "absences"
+  ],
+  "trained_at": "2026-07-05 10:33:09"
+}
